@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fury’nin Harekât Odası</title>
+<meta name="claude:search" content="Nick Fury olarak Avengers ekibi kurulan Türkçe bir strateji simülasyonu. Oyuncu kahramanlarla görüşür, tehditlere ekip gönderir ve büyük düşmanlarla karşılaşır. Koyu mavi komuta ekranı görünümünde, hayran yapımı bir oyundur.">
+<style>
+:root{--bg:#f4eeee;--panel:#fff;--ink:#22090b;--soft:#735457;--line:#dcc4c6;--act:#c4151c;--on:#fff;--bad:#b3261e;--good:#1d7a4c;--tip:#fdf0c9;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#170a0c;--panel:#261215;--ink:#f8e9ea;--soft:#c5a3a6;--line:#53282d;--act:#ff5a60;--on:#170a0c;--bad:#ff8a80;--good:#6fd6a0;--tip:#3a3115;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#170a0c;--panel:#261215;--ink:#f8e9ea;--soft:#c5a3a6;--line:#53282d;--act:#ff5a60;--on:#170a0c;--bad:#ff8a80;--good:#6fd6a0;--tip:#3a3115;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Barlow",system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:14px}h1{font-size:1.7rem;margin:0 0 6px;background:#c4151c;color:#fff;padding:10px 14px;border-radius:4px}.over{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}.over .box{width:100%;max-width:420px;max-height:90%;overflow:auto;border-top:6px solid var(--act)}.over button{text-align:left}h2{font-size:1.15rem;margin:22px 0 8px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px}
+.threat{border-left:6px solid var(--bad);margin-top:10px}.tip{background:var(--tip);margin-top:10px}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.card{display:flex;flex-direction:column;gap:6px}.sel{outline:3px solid var(--act)}
+small,.soft{color:var(--soft)}
+button{font:inherit;cursor:pointer;border:1px solid var(--act);background:var(--act);color:var(--on);border-radius:4px;padding:7px 11px}
+button.alt{background:transparent;color:var(--act)}button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.bar{display:grid;grid-template-columns:62px 1fr 20px;gap:6px;align-items:center;font-size:12px}
+.bar i{height:6px;background:var(--line)}.bar b{display:block;height:6px;background:var(--act)}
+.good{color:var(--good)}.bad{color:var(--bad)}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body><main id="app"></main>
+<script>
+const S=['Güç','Büyü','Teknoloji','Zekâ'];
+const A=['Onuruna seslen','Verileri göster','Açık konuş'];
+// ad, güç, büyü, tekno, zekâ, ikna yolu
+const H=`Iron Man,7,0,10,9,1
+Captain America,7,0,3,8,0
+Thor,10,7,2,5,0
+Hulk,10,0,2,6,2
+Black Widow,4,0,6,8,2
+Hawkeye,4,0,5,7,2
+Spider-Man,7,0,7,8,0
+Doctor Strange,3,10,2,9,1
+Scarlet Witch,6,10,1,6,2
+Black Panther,7,2,8,8,0
+Captain Marvel,10,3,5,6,0
+Ant-Man,5,0,8,6,2
+Wasp,4,0,8,7,1
+Vision,8,3,9,8,1
+Falcon,4,0,7,6,0
+War Machine,6,0,8,6,1
+Winter Soldier,6,0,5,6,2
+Wong,3,8,0,7,0
+Shang-Chi,7,7,1,6,0
+Star-Lord,4,2,6,6,2
+Gamora,7,0,4,7,2
+Rocket,3,0,9,8,1
+She-Hulk,8,0,3,8,1
+Ms. Marvel,5,5,2,6,0`.split('\n').map(l=>{const[n,...v]=l.split(',');return{n,s:v.slice(0,4).map(Number),w:+v[4]}});
+const V=`Loki,4,9,4,10,2
+Abomination,9,0,1,3,0
+Yelena Belova,4,0,6,7,2
+Killmonger,7,1,7,8,0
+Ghost,5,2,7,6,1
+Agatha Harkness,2,10,0,9,2
+Nebula,6,0,7,7,2`.split('\n').map(l=>{const[n,...v]=l.split(',');return{n,s:v.slice(0,4).map(Number),w:+v[4],v:1}});
+// yeni gelenler: son sayı, geçilmesi gereken görev
+const N=`Valkyrie,9,4,2,6,0,3
+Red Guardian,7,0,2,4,0,3
+Moon Knight,7,6,3,6,2,3
+Daredevil,6,1,3,8,2,6
+Quicksilver,7,0,2,5,1,6
+Shuri,4,1,10,9,1,6
+Blade,8,5,4,7,2,9
+Silver Surfer,10,9,3,8,0,9
+Adam Warlock,10,8,3,5,0,9`.split('\n').map(l=>{const[n,...v]=l.split(',');return{n,s:v.slice(0,4).map(Number),w:+v[4],min:+v[5]}});
+const ALL=[...H,...V,...N], get=n=>ALL.find(h=>h.n===n);
+const HARD=['Thor','Hulk','Doctor Strange','Scarlet Witch','Black Panther','Captain Marvel','Vision','Winter Soldier','Moon Knight','Blade','Silver Surfer','Adam Warlock',...V.map(h=>h.n)];
+const Q=['“Bu savaş gerçekten uğruna değer mi?”','“Elinde somut bir şey var mı, Fury?”','“Yine mi gizli planlar? Bana ne saklıyorsun?”'];
+// ikinci soru | doğru cevap | yanlış | yanlış
+const D2=Object.fromEntries(`Thor|Sevdiklerimin çoğunu koruyamadım. Bu takım farklı mı olacak?|Bu kez yükü tek başına taşımayacaksın.|Kendine acımayı bırak, tanrı gibi davran.|Komuta sende, herkes seni izlesin.
+Hulk|Ya kontrolü kaybedersem? Kim durduracak?|Tahliye planı ve seni sakinleştirecek bir ekip hazır.|Kaybetmezsin, bunu düşünme bile.|Kaybedersen düşman düşünsün.
+Doctor Strange|Gerekirse bir kişiyi gözden çıkarıp milyonları kurtarırım. Bunu kaldırabilir misin?|Büyü konusunda son söz senin, ama kararı birlikte veririz.|Ne istersen yap, sormam.|Emirlerime uyacaksın, tartışma yok.
+Scarlet Witch|Yine masumlara zarar verirsem ne yapacaksın?|Yanında olacağım ve durman gerektiğinde dosdğru söyleyeceğim.|Seni hemen kilit altına alırım.|Olanları örtbas ederiz.
+Black Panther|Wakanda’nın sırları ne olacak?|Sizden izinsiz tek bir veri bile paylaşılmayacak.|Müttefikler her şeyi paylaşır.|Sırlarınızın çoğunu zaten biliyorum.
+Captain Marvel|Başka bir gezegenden çağrı gelirse giderim. Sorun olur mu?|Git. Dönebilmen için bir hat hep açık kalacak.|Görev bitmeden hiçbir yere gidemezsin.|Giderken haber vermene bile gerek yok.
+Vision|Beni bir gün silah olarak kullanmak isteyecek misin?|Hayır. Neyi yapıp yapmayacağına sen karar vereceksin.|Zaten bunun için yaratıldın.|Ancak çok gerekirse, sana söylemeden.
+Winter Soldier|Biri kafamın içine tekrar girerse?|O zaman seni düşman değil, kurtarılacak bir arkadaş sayarız.|Girmez, merak etme.|Seni vurmaktan çekinmem.
+Moon Knight|İçimizden biri kontrolü alırsa ekibin ne yapacak?|Hepinizi dinleyeceğiz; hiçbiriniz dışlanmayacak.|Yalnızca uslu olanınızla çalışırız.|Bunu kendi aranızda çözün.
+Blade|Ekip demek ayak bağı demek. Neden katlanayım?|Kendi avını kendin yönetirsin, lazım olduğunda destek gelir.|Yalnızlığın seni bitiriyor.|Her adımını rapor edeceksin.
+Silver Surfer|Özgürlüğümü bir kez kaybettim. Sana neden bağlanayım?|Bağlanmıyorsun. İstediğin an ayrılabilirsin.|Çünkü bu dünyaya borçlusun.|Yemin edersen güvenirim.
+Adam Warlock|Hata yaparsam benden vaz mı geçeceksiniz?|Hayır. Hata yapmak öğrenmenin parçası.|Kusursuz bir varlık hata yapmaz.|İlk hatanda yollarımız ayrılır.
+Loki|Peki bu işte benim şanım nerede?|Kurtarıcı olarak anılma fırsatı sana açık.|Şan yok, sadece emir var.|Tahtı sana söz veriyorum.
+Abomination|Sözümü tutarsam görevden sonra ne olacak?|İyi halin kayıt altına alınacak, avukatın da görecek.|Hücrene dönersin, konu kapanır.|Seni tamamen serbest bırakacağıma yemin ederim.
+Yelena Belova|Beni de harcanacak ajan gibi mi kullanacaksın?|Her görevi reddetme hakkın var, çıkış planın da hazır.|Ajanlık böyledir, alış.|Sana asla risk aldırmayacağım.
+Killmonger|Kazanınca düzen aynı mı kalacak?|Yardım programını sen tasarla, kurallar içinde arkandayım.|Düzeni istediğin gibi yık.|Siyaset benim işim değil.
+Ghost|Görev sırasında acım tutarsa beni bırakacak mısın?|Sahada tedavi desteğin olacak, kimse geride kalmayacak.|Dişini sıkarsın.|O zaman hiç sahaya çıkma.
+Agatha Harkness|Payıma ne düşecek, tatlım?|Gözetim altında, büyü arşivinde çalışma izni.|Ekibin büyü güçleri senin olabilir.|Hiçbir şey, iyilik yap.
+Nebula|Ekip beni eski halimle hatırlıyor. Ya güvenmezlerse?|Güven zaman alır; o zamanı sana tanıyacaklar.|Umursama, savaş yeter.|Geçmişini dosyandan silerim.`.split('\n').map(l=>{const i=l.indexOf('|');return[l.slice(0,i),l.slice(i+1).split('|')]}));
+const w2=h=>h.n.length%3, opts2=h=>{const[,ok,x,y]=D2[h.n],o=[x,y];o.splice(w2(h),0,ok);return o};
+const KIND=['Spider-Man','Captain America','Ms. Marvel','Falcon','She-Hulk','Shang-Chi','Wong','Daredevil','Shuri'];
+// görev sırasına göre, konu kendisini ilgilendiren kahramanlar
+const CALL=[['She-Hulk'],['Winter Soldier','Iron Man'],['Thor','Doctor Strange'],['Black Panther','Shuri'],['Ant-Man','Wasp'],['Iron Man','Vision','War Machine'],['Scarlet Witch','Doctor Strange','Wong'],['Star-Lord','Gamora','Rocket','Captain Marvel'],['Thor','Gamora','Captain Marvel','Iron Man','Star-Lord','Rocket'],['Doctor Strange','Wong'],['Doctor Strange','Scarlet Witch','Black Panther']];
+const sure=n=>KIND.includes(n)||CALL[G.t].includes(n);
+const TIP=['vicdanına seslenirdim','somut bilgiyle giderdim','lafı dolandırmazdım'];
+// soru | onur | veri | açık
+const D=Object.fromEntries(`Iron Man|Takım toplantısı mı? Takvimim dolu. Beni ne kaldırır?|Dünyanın yine bir Iron Man’e ihtiyacı var.|Friday’e tehdit dosyasını yolladım. Zırhların buna karşı bir açığı var.|Sensiz yapamıyoruz. Bunu bir kez söylerim.
+Captain America|Son seferinde bizden bir şeyler saklamıştın. Şimdi ne değişti?|Dışarıda kendini koruyamayan insanlar var, Kaptan.|Uydu görüntüleri ve kayıp raporu burada.|Haklısın, sakladım. Bu kez her şey masada.
+Thor|Midgard’ın savaşçıları yine mi darda?|Dokuz Diyar’ın koruyucusuna ihtiyacımız var.|Enerji ölçümleri dünya dışı bir kaynağı gösteriyor.|Gücümüz yetmiyor, çekicin lazım.
+Hulk|En son “diğer adam” çıktığında bir şehir dağıldı. Emin misin?|Hulk bir kahraman olabilir.|Gama değerlerin artık dengede görünüyor.|Riskli, biliyorum. Ama sana silah gibi davranmayacağım.
+Black Widow|Bu dosyanın yarısı karalanmış, Fury.|Silinecek bir borcun varsa fırsat bu.|Elimdeki istihbaratın tamamı bu.|Diğer yarısını da anlatayım, sonra karar ver.
+Hawkeye|Emekli oldum sanıyordum. Çocuklar bekliyor.|Çocukların güvenli bir dünyada büyüsün.|Tehdit haritası çiftliğine yaklaşıyor.|Kısa bir iş demeyeceğim. Ama sana güveniyorum.
+Spider-Man|Bay Fury! Yani, ödevim var ama… ne oldu?|Büyük gücün sorumluluğu seni çağırıyor.|Queens de risk altında.|Yardımın lazım, evlat.
+Doctor Strange|Zamanım değerli. Neden Kutsal Mabet’i bırakayım?|Dünyayı korumaya yemin etmiştin.|Boyutlar arası bir sızıntı ölçtük, kaynağı büyülü.|Büyüden anlamıyoruz, çaresiziz.
+Scarlet Witch|İnsanlar benden korkuyor. Sen korkmuyor musun?|Herkese kahraman olduğunu göster.|Güçlerin bu tehdide karşı en etkilisi.|Biraz korkuyorum. Yine de sana güveniyorum.
+Black Panther|Wakanda başkalarının savaşına neden girsin?|Gerçek bir kral köprü kurar, duvar değil.|Tehdidin rotası sınırınızdan geçiyor.|Vibranyuma ve sana ihtiyacımız var.
+Captain Marvel|Galaksinin yarısı yardım bekliyor. Neden burası?|Burası senin de evin.|Sinyal analizi tehdidin buradan yayılacağını gösteriyor.|Seni son çare olarak arıyorum.
+Ant-Man|Ben mi? Avengers mı? Yanlış numara olmasın?|Kızın seninle gurur duyacak.|Pym parçacıkları olmadan plan işlemiyor.|Doğru numara. Sana gerçekten ihtiyacımız var.
+Wasp|Pym teknolojisini kimin kullanacağına ben karar veririm.|Bu, ailenin mirasına yakışır.|Teknik rapor burada, kontrol sende kalacak.|Teknolojini değil, seni istiyorum.
+Vision|Katılmamın insanlığa net faydası nedir?|Zihin Taşı sana bir amaç vermişti.|Senaryoların çoğunda sen varken kayıp azalıyor.|Bilmiyorum. Birlikte bulalım.
+Falcon|Kalkanı taşımak kolay sanıyorlar. Planın ne?|İnsanların inanacağı biri lazım, o sensin.|Hava desteği olmadan tahliye başarısız oluyor.|Planın yarısı hazır, yarısı sende.
+War Machine|Pentagon onayı olmadan kımıldayamam.|Asker yemini sivilleri korumaktır.|Onay yazısı ve harekât planı hazır.|Onayı boş ver, arkadaşların tehlikede.
+Winter Soldier|Geçmişimi biliyorsun. Yine birinin silahı mı olacağım?|Bu kez iyilik için savaşırsın.|Psikolojik raporun temiz çıktı.|Emir değil, teklif. Hayır diyebilirsin.
+Wong|Kütüphanede iade edilmemiş kitaplar var. Konu ne?|Yüce Büyücü gerçekliği korur.|Portal izleri Kamar-Taj’a uzanıyor.|Bize bir büyü ustası lazım.
+Shang-Chi|Sıradan bir hayatım vardı. Ona dönemeyecek miyim?|Halkaları taşıyanın bir görevi var.|Halkaların yaydığı sinyali birileri izliyor.|Dönebilirsin, ama önce yardım et.
+Star-Lord|Ücret var mı? Müzik çalabilecek miyim?|Galaksinin Koruyucusu buna sırt çevirmez.|Koordinatlar ve ganimet listesi burada.|Para yok. Müzik senin.
+Gamora|Başkalarının ordusunda yeterince savaştım.|Kurtaracağın hayatlar geçmişi dengeler.|Düşman filosunun dizilişini yalnız sen okuyabilirsin.|Ordu değil bu. İstediğin an gidersin.
+Rocket|Bana “rakun” dersen görüşme biter. Teklif ne?|Kahramanlar karşılık beklemez.|Silah deposunun envanteri. Hepsini kurcalayabilirsin.|Seni istiyorum çünkü en iyisisin.
+She-Hulk|Mesleğim avukatlık. Sözleşme nerede?|Halk seni örnek alıyor.|Taslak hazır: sorumluluk ve sigorta maddeleri dahil.|Sözleşme yok, acil durum var.
+Ms. Marvel|Bir dakika, gerçekten Nick Fury misin?!|Kahramanlık iyilik yapmaktır, biliyorsun.|Bileziğinin enerji verileri bizde.|Gerçeğim. Ekipte yerin hazır.
+Loki|Bir tanrıdan yardım dileniyorsun. Ne kadar dokunaklı.|Kardeşin sana hâlâ inanıyor.|Kazanma ihtimalimiz sensiz çok düşük.|Sana güvenmiyorum. Ama çıkarlarımız aynı.
+Abomination|Hücrede meditasyon yapıyordum. Neden çıkayım?|Asker olarak itibarını geri kazan.|Tahliye dosyan önümde.|Kas gücüne ihtiyacım var.
+Yelena Belova|İşin maaşı ne? Yeleğin cebi var mı?|Kız kardeşin bunu isterdi.|Sözleşme, maaş ve cep sayısı burada.|Açıkçası iyi adamım az. Sen iyisin.
+Killmonger|Senin gibiler hep lazım olunca kapımı çalar.|Ezilenler için savaş, bu kez yanımızda.|Gücünü artıracak kaynakları listeledim.|Seni seveceğimi söylemiyorum. Teklifim gerçek.
+Ghost|Beni iyileştireceğini söyleyen çok oldu.|Acını iyiliğe çevirebilirsin.|Kuantum tedavi protokolü ve test sonuçları.|Kesin söz veremem.
+Agatha Harkness|Tatlım, benim gibi bir cadı bedava çalışmaz.|Bir kez de doğru tarafta ol.|Mistik enerji kayıtlarını incele.|Büyün lazım. Karşılığını konuşuruz.
+Nebula|Parçalarımı sayan çok oldu. Sen ne sayacaksın?|Ailen artık seninle gurur duyar.|Gelişmiş parçalar verebilirim.|Hiçbir şey. Seni olduğun gibi istiyorum.
+Valkyrie|Bir krallık yönetiyorum. Bu neden benim işim?|Valkyrieler hiçbir çağrıyı cevapsız bırakmazdı.|Tehdit Yeni Asgard kıyılarına yaklaşıyor.|Atın ve kılıcın lazım.
+Red Guardian|Sonunda! Kaptan Amerika’dan iyi olduğumu biliyorsun, değil mi?|Halkların kahramanı geri dönsün.|Performans verilerin şaşırtıcı.|Ekipte yerin var, kıyaslama yok.
+Moon Knight|Hangimizle konuştuğunu biliyor musun?|Khonshu adalet ister.|Gece devriyesi kayıtlarını inceledim.|Emin değilim. Hepinize soruyorum.
+Daredevil|Hell’s Kitchen’ı kime bırakacağım?|Masumlar avukatsız kalmasın.|Mahallene ajan yerleştirme planı hazır.|Geceleri ne yaptığını biliyorum ve saygı duyuyorum.
+Quicksilver|Cevabı hızlı ver, sıkılıyorum.|Kardeşin için savaş.|Senden başka kimse yetişemiyor: süre dört saniye.|Koş ve gel.
+Shuri|Sistemleriniz hâlâ bu kadar eski mi?|Wakanda’nın ışığını dünyaya taşı.|Tehdit verisi burada, çözemediğimiz bir kod var.|Evet, eski. Yenilemene ihtiyacımız var.
+Blade|Gündüz toplantısı. Cesursun. Ne istiyorsun?|İnsanlığın bir koruyucuya ihtiyacı var.|Gece saldırılarının haritası bu.|Karanlıkta savaşacak adam arıyorum.
+Silver Surfer|Nice dünyanın sonunu gördüm. Bu dünya neden farklı?|Çünkü burada hâlâ umut eden insanlar var.|Savunma kapasitemizi inceleyebilirsin.|Farklı olmayabilir. Yine de yardım et.
+Adam Warlock|Ben kusursuz olmak için yaratıldım. Siz neyim olacaksınız?|Gerçek kusursuzluk başkalarını korumaktır.|Kozmik enerji ölçümlerimiz burada.|Arkadaşın olabiliriz.`.split('\n').map(l=>{const i=l.indexOf('|');return[l.slice(0,i),l.slice(i+1).split('|')]}));
+const stats=h=>{const top=h.s.indexOf(Math.max(...h.s)),u=(G.up&&G.up[h.n])||0;return h.s.map((x,i)=>i===top?x+u:x)};
+// ad, gereken güç, ağırlıklar, yenilince iknaya açılan, boss
+const M=[
+['New York’ta Abomination öfkesi',9,[6,0,1,3],'Abomination'],
+['Ele geçirilen gizli laboratuvar',11,[2,0,4,4],'Yelena Belova'],
+['Loki’nin istilası',24,[3,4,1,2],'Loki',1],
+['Wakanda’da darbe girişimi',20,[4,0,3,3],'Killmonger'],
+['Kuantum sızıntısı',22,[1,1,5,3],'Ghost'],
+['Ultron’un yapay zekâ ordusu',34,[3,0,4,3],null,1],
+['Westview’de büyü anomalisi',34,[0,7,0,3],'Agatha Harkness'],
+['Yörüngede korsan filosu',40,[4,0,4,2],'Nebula'],
+['Thanos ve Sonsuzluk Taşları',100,[4,2,2,2],null,1],
+['Latverya sınırında portallar',60,[1,5,2,2]],
+['Doctor Doom’un dünya hâkimiyeti',145,[1,4,3,2],null,1]];
+const fresh=()=>({t:0,team:['Black Widow','Hawkeye'],open:[],up:{},talks:5,sel:[],bond:{},tired:[],tried:[],dmg:0,xp:0,msg:'Fury, Kule hazır. Önce ekibi büyüt, sonra göreve adam gönder.',talk:null});
+let G;try{G=JSON.parse(localStorage.getItem('fury1'))}catch(e){}
+if(!G||!G.team)G=fresh();
+const cap=()=>G.t>5?99:8, key=(a,b)=>[a,b].sort().join('|');
+const base=(h,w)=>stats(h).reduce((t,x,i)=>t+x*w[i],0)/10;
+function power(names){const w=M[G.t][2];let p=0,b=0;
+ names.forEach(n=>p+=base(get(n),w)*(G.tired.includes(n)?.7:1));
+ names.forEach((a,i)=>names.slice(i+1).forEach(c=>b+=G.bond[key(a,c)]||0));
+ const pct=names.length>1?Math.min(30,Math.round(b*5/(names.length*(names.length-1)/2))):0;
+ return{p:p*(1+pct/100),pct}}
+function hill(){const w=M[G.t][2],need=M[G.t][1],top=w.indexOf(Math.max(...w));
+ const out=[...H,...N.filter(h=>G.t>=h.min)].filter(h=>!G.team.includes(h.n)&&!G.tried.includes(h.n)).sort((a,b)=>base(b,w)-base(a,w))[0];
+ const all=power(G.team).p;
+ let s=`Bu görevde en çok ${S[top].toLowerCase()} işe yarar. `;
+ const keen=CALL[G.t].filter(n=>!G.team.includes(n)&&(!get(n).min||G.t>=get(n).min));
+ if(keen.length)s+=`Bu konu ${keen.join(', ')} için kişisel, hemen katılırlar. `;
+ if(out&&G.team.length<cap())s+=`Önerim ${out.n}. `+(sure(out.n)?'Sorman yeterli. ':`İpucu: ben olsam ${TIP[out.w]}. `);
+ s+=all<need?'Şu anki ekibin tamamı bile zorlanır, yeni üye şart.':'Ekibin yeterli. Herkesi yorma, gerektiği kadar gönder.';
+ if(G.t<6&&G.team.length>=cap())s+=' Kadro dolu: zayıf bir üyeyi çıkarabilirsin.';
+ return s}
+function talk(n){if(G.talks<1||G.team.length>=cap())return;G.talks--;G.talk={n,step:1};
+ if(sure(n)){G.team.push(n);G.talk.end=CALL[G.t].includes(n)?`${n}: “Bu mesele beni de ilgilendiriyor. Hemen geliyorum!” Ekibe katıldı.`:`${n}: “Yardım lazımsa sormana bile gerek yok!” Ekibe katıldı.`}
+ draw()}
+function answer(i){const t=G.talk,h=get(t.n),hard=HARD.includes(h.n);
+ const ok=t.step===1?(i===h.w||Math.random()<(h.v?.25:hard?.5:.75)):i===w2(h);
+ if(ok&&hard&&t.step===1)t.step=2;
+ else if(ok){G.team.push(h.n);t.end=`${h.n}: “Tamam Fury, varım.” Ekibe katıldı.`}
+ else{G.tried.push(h.n);t.end=`${h.n}: “Beni ikna edemedin.” Bir sonraki görevden sonra tekrar dene.`}
+ draw()}
+function shut(){G.talk=null;draw()}
+function dialog(){const t=G.talk;if(!t||!t.n)return'';const h=get(t.n),two=HARD.includes(h.n);
+ const body=t.end?`<p>${t.end}</p><button onclick="shut()">Tamam</button>`:`<p>${t.step===1?`“${D[h.n][0]}”`:`“${D2[h.n][0]}”`}</p><div class="row" style="flex-direction:column">${(t.step===1?D[h.n].slice(1):opts2(h)).map((a,i)=>`<button class="alt" onclick="answer(${i})">${a}</button>`).join('')}</div>${t.step===2?'<p><small>Maria Hill: Söylediğine kulak ver; neye ihtiyacı olduğunu anlatıyor.</small></p>':`<p><small>Maria Hill: Ben olsam ${TIP[h.w]}.</small></p>`}`;
+ return`<div class="over"><div class="box" role="dialog" aria-modal="true" aria-label="Görüşme"><b>${h.n}</b>${body}</div></div>`}
+function pick(n){G.sel=G.sel.includes(n)?G.sel.filter(x=>x!==n):[...G.sel,n];draw()}
+function all(){G.sel=G.sel.length===G.team.length?[]:[...G.team];draw()}
+function drop(n){G.team=G.team.filter(x=>x!==n);G.sel=G.sel.filter(x=>x!==n);G.tried.push(n);draw()}
+function send(){if(!G.sel.length)return;const m=M[G.t],r=power(G.sel),luck=.9+Math.random()*.2,score=r.p*luck,win=score>=m[1];
+ G.msg=`${win?'Görev başarılı':'Görev başarısız'}: ekip ${score.toFixed(0)} puan, tehdit ${m[1]} puan.`;
+ G.sel.forEach((a,i)=>G.sel.slice(i+1).forEach(c=>{const k=key(a,c);G.bond[k]=Math.min(6,(G.bond[k]||0)+1)}));
+ G.tired=[...G.sel];G.talks=5;G.tried=[];G.talk=null;
+ if(win){G.xp+=m[1]*10+r.pct*5;G.up=G.up||{};G.sel.forEach(n=>G.up[n]=Math.min(5,(G.up[n]||0)+1));G.msg+=' Dönen kahramanların en güçlü özelliği +1 gelişti.';if([2,5,8].includes(G.t))G.msg+=' Havuza yeni kahramanlar eklendi!';if(m[3]){G.open.push(m[3]);G.msg+=` ${m[3]} artık görüşmeye açık.`}
+  if(G.t===5)G.msg+=' Kadro sınırı kalktı!';G.t++}
+ else{G.dmg++;G.msg+=' Dünya hasar aldı. Güçlen ve tekrar dene.'}
+ G.sel=[];draw();scrollTo(0,0)}
+function reset(){G=fresh();draw()}
+const bars=h=>stats(h).map((x,i)=>`<div class="bar"><span>${S[i]}</span><i><b style="width:${Math.min(100,x*10)}%"></b></i><span>${x}</span></div>`).join('');
+function draw(){try{localStorage.setItem('fury1',JSON.stringify(G))}catch(e){}
+ const el=document.getElementById('app'),won=G.t>=M.length,lost=G.dmg>=5;
+ if(won||lost){el.innerHTML=`<div class="box"><h1>${won?'Dünya kurtuldu':'Dünya düştü'}</h1><p>${G.msg}</p><p>Skor: ${G.xp}. Ekip: ${G.team.join(', ')}</p><button onclick="reset()">Yeni oyun</button></div>`;return}
+ const m=M[G.t],r=power(G.sel);
+ const cands=[...N.filter(h=>G.t>=h.min),...H,...V.filter(v=>G.open.includes(v.n))].filter(h=>!G.team.includes(h.n));
+ el.innerHTML=`<h1>Fury’nin Harekât Odası</h1>
+ <div class="soft">Görev ${G.t+1}/${M.length}, skor ${G.xp}, dünya hasarı ${G.dmg}/5, görüşme hakkı ${G.talks}</div>
+ <p role="status">${G.msg}</p>
+ <div class="box threat"><b>${m[4]?'Büyük tehdit: ':''}${m[0]}</b><div>Gereken puan: ${m[1]}</div><small>${S.map((s,i)=>m[2][i]?`${s} %${m[2][i]*10}`:'').filter(Boolean).join(', ')}</small>
+ <div>Seçili ekip: <b class="${r.p>=m[1]*1.1?'good':r.p<m[1]*.9?'bad':''}">${r.p.toFixed(0)} puan</b> (uyum bonusu %${r.pct})</div>
+ <div class="row"><button onclick="send()" ${G.sel.length?'':'disabled'}>${G.sel.length} kahramanı gönder</button><button class="alt" onclick="pickAll()">${G.sel.length===G.team.length?'Seçimi temizle':'Hepsini seç'}</button></div></div>
+ <div class="box tip"><b>Maria Hill:</b> ${hill()}</div>
+ <h2>Ekibin (${G.team.length}${cap()<99?'/'+cap():', sınırsız'})</h2>
+ <div class="grid">${G.team.map(n=>`<div class="box card ${G.sel.includes(n)?'sel':''}"><b>${n}</b>${G.tired.includes(n)?'<small>Yorgun: gücü %30 düşük</small>':''}${bars(get(n))}<div class="row"><button onclick="pick('${n}')" aria-pressed="${G.sel.includes(n)}">${G.sel.includes(n)?'Seçildi':'Seç'}</button><button class="alt" onclick="drop('${n}')">Çıkar</button></div></div>`).join('')}</div>
+ <h2>Görüşülebilecekler</h2>
+ <div class="grid">${cands.map(h=>`<div class="box card"><b>${h.n}</b>${h.v?'<small>Eski düşman</small>':h.min?'<small>Yeni</small>':''}${bars(h)}<button onclick="talk('${h.n}')" ${G.talks<1||G.tried.includes(h.n)||G.team.length>=cap()?'disabled':''}>Görüş</button></div>`).join('')}</div>
+ <div class="row"><button class="alt" onclick="reset()">Baştan başla</button></div>${dialog()}`}
+// kimya, iki cepheli krizler, yaralanma, boss aşamaları, görev raporu
+const PAIRS=[['Thor','Hulk',8],['Vision','Scarlet Witch',8],['Black Widow','Hawkeye',8],['Ant-Man','Wasp',8],['Doctor Strange','Wong',8],['Rocket','Star-Lord',6],['Black Panther','Shuri',8],['Captain America','Falcon',8],['Iron Man','Spider-Man',6],['Iron Man','Captain America',-8],['Black Panther','Winter Soldier',-8],['Thor','Loki',-8],['Gamora','Nebula',-6],['Black Widow','Yelena Belova',8],['Scarlet Witch','Agatha Harkness',-10]];
+const STAGES={8:[['Thanos 1: Siyah Tarikat saldırısı',55,[6,1,2,1]],['Thanos 2: Taşların gücü',50,[1,6,1,2]],['Thanos 3: Yüz yüze',75,[4,1,2,3]]],10:[['Doom 1: Doombot ordusu',70,[3,0,6,1]],['Doom 2: Büyü kalkanı',55,[0,8,0,2]],['Doom 3: Son hesaplaşma',110,[2,3,2,3]]]};
+const SIDE={3:['Madripoor’da rehine krizi',8,[3,0,3,4]],6:['Atlantik’te batan platform',12,[5,0,4,1]],9:['New York’ta büyülü yaratıklar',18,[3,5,0,2]]};
+const DID=[['düşman hattını yarıp geçti','enkazı kaldırıp sivillere yol açtı'],['koruyucu bir kalkan açtı','düşmanın büyüsünü bozdu'],['düşman sistemlerini çökertti','sahaya teknik destek kurdu'],['tuzağı önceden sezdi','ekibi doğru noktaya yönlendirdi']];
+const OWN={'Hulk':'bir tankı sopa gibi savurdu','Spider-Man':'ağlarıyla sivilleri havada yakaladı','Thor':'yıldırımı düşmanın ortasına indirdi','Captain America':'kalkanıyla öne geçip hattı tuttu','Ant-Man':'küçülüp düşmanın cihazını içeriden bozdu','Iron Man':'gökyüzünü temizlerken laf yetiştirmeyi ihmal etmedi','Hawkeye':'tek okla kontrol panelini vurdu','Rocket':'hurdadan bir silah yapıp ortalığı dağıttı'};
+function fix(){G.hurt=G.hurt||{};G.sel2=G.sel2||[];G.st=G.st||0;G.side=G.side||{};const s=STAGES[G.t];if(s){const[n,need,w]=s[G.st];M[G.t][0]=n;M[G.t][1]=need;M[G.t][2]=w}}
+const crisis=()=>G.side[G.t]?null:SIDE[G.t];
+const chem=names=>PAIRS.filter(p=>names.includes(p[0])&&names.includes(p[1]));
+const power0=power;
+power=names=>{const ok=names.filter(n=>!(G.hurt||{})[n]),r=power0(ok),c=Math.max(-25,Math.min(25,chem(ok).reduce((t,p)=>t+p[2],0)));return{p:r.p*(1+c/100),pct:r.pct,c}};
+pick=n=>{G.sel2=G.sel2.filter(x=>x!==n);G.sel=G.sel.includes(n)?G.sel.filter(x=>x!==n):[...G.sel,n];draw()};
+function pick2(n){G.sel=G.sel.filter(x=>x!==n);G.sel2=G.sel2.includes(n)?G.sel2.filter(x=>x!==n):[...G.sel2,n];draw()}
+window.pickAll=()=>{const h=G.team.filter(n=>!G.hurt[n]&&!G.sel2.includes(n));G.sel=G.sel.length===h.length?[]:h;draw()};
+const drop0=drop;drop=n=>{G.sel2=G.sel2.filter(x=>x!==n);drop0(n)};
+function turn(){for(const n in G.hurt)if(--G.hurt[n]<1)delete G.hurt[n];G.talks=5;G.tried=[];G.talk=null}
+function rest(){turn();G.tired=[];G.msg='Ekip dinlendi.';draw()}
+function run(names,title,need,w,out){const r=power(names),score=r.p*(.9+Math.random()*.2),win=score>=need;
+ out.push(`${title}: ${win?'BAŞARILI':'BAŞARISIZ'} (${score.toFixed(0)}/${need} puan)`);
+ if(!names.length)out.push('Kimse gönderilmedi, kriz büyüdü.');
+ names.slice(0,8).forEach((n,k)=>{const v=stats(get(n)).map((x,i)=>x*w[i]),i=v.indexOf(Math.max(...v));out.push(`${n} ${OWN[n]||DID[i][(k+G.t)%2]}.`)});
+ if(names.length>8)out.push(`Diğer ${names.length-8} kahraman da cepheyi destekledi.`);
+ chem(names).forEach(p=>out.push(p[2]>0?`${p[0]} ve ${p[1]} mükemmel bir uyum yakaladı.`:`${p[0]} ile ${p[1]} tartıştı, koordinasyon aksadı.`));
+ names.forEach((a,i)=>names.slice(i+1).forEach(b=>{const k=key(a,b);G.bond[k]=Math.min(6,(G.bond[k]||0)+1)}));
+ if(win){G.xp+=need*10+r.pct*5;names.forEach(n=>G.up[n]=Math.min(5,(G.up[n]||0)+1))}
+ else{G.dmg++;names.forEach(n=>{G.hurt[n]=1+Math.floor(Math.random()*2);});if(names.length)out.push('Ekip yaralı döndü; 1-2 tur oynayamayacaklar.')}
+ return win}
+send=()=>{fix();const side=crisis(),a=[...G.sel],b=side?[...G.sel2]:[];if(!a.length&&!b.length)return;
+ const m=M[G.t],out=[];G.up=G.up||{};turn();
+ const win=run(a,m[0],m[1],m[2],out);
+ if(side){G.side[G.t]=1;run(b,side[0],side[1],side[2],out)}
+ G.tired=[...a,...b];G.msg='Operasyon tamamlandı.';
+ if(win){const s=STAGES[G.t];
+  if(s&&G.st<s.length-1){G.st++;G.msg+=' Sıradaki aşama başlıyor!'}
+  else{if(m[3]){G.open.push(m[3]);G.msg+=` ${m[3]} artık görüşmeye açık.`}
+   if([2,5,8].includes(G.t))G.msg+=' Havuza yeni kahramanlar eklendi!';
+   if(G.t===5)G.msg+=' Kadro sınırı kalktı!';G.t++;G.st=0}}
+ G.report=out;G.sel=[];G.sel2=[];draw();scrollTo(0,0)};
+function closeReport(){G.report=null;draw()}
+const reset0=reset;reset=()=>{reset0()};
+const draw0=draw;
+draw=()=>{fix();draw0();const el=document.getElementById('app'),box=el.querySelector('.threat');
+ if(box){const side=crisis(),cards=[...el.querySelector('.grid').children],c=power(G.sel).c;
+  cards.forEach((card,i)=>{const n=G.team[i],btn=card.querySelector('button');
+   if(G.hurt[n]){btn.disabled=true;btn.textContent='Yaralı';card.querySelector('b').insertAdjacentHTML('afterend',`<small class="bad">Yaralı: ${G.hurt[n]} tur</small>`)}
+   else if(side){const on=G.sel2.includes(n);if(on)card.style.outline='3px dashed var(--act)';btn.insertAdjacentHTML('afterend',`<button class="alt" onclick="pick2('${n}')">${on?'2. ekipte':'2. ekibe'}</button>`)}});
+  if(c)box.insertAdjacentHTML('beforeend',`<div class="${c>0?'good':'bad'}">Ekip kimyası: ${c>0?'+':''}${c}%</div>`);
+  const go=box.querySelector('button');if(side){go.disabled=!G.sel.length&&!G.sel2.length;go.textContent='Operasyonu başlat';
+   box.insertAdjacentHTML('afterend',`<div class="box threat"><b>Eş zamanlı kriz: ${side[0]}</b><div>Gereken: ${side[1]} puan. 2. ekip: ${power(G.sel2).p.toFixed(0)} puan</div><small>${S.map((s,i)=>side[2][i]?`${s} %${side[2][i]*10}`:'').filter(Boolean).join(', ')}. Boş bırakırsan dünya hasar alır.</small></div>`)}
+  if(G.team.length&&G.team.every(n=>G.hurt[n]))box.insertAdjacentHTML('beforeend','<div class="row"><button onclick="rest()">Herkes yaralı: bir tur bekle</button></div>')}
+ if(G.report)el.insertAdjacentHTML('beforeend',`<div class="over"><div class="box" role="dialog" aria-modal="true" aria-label="Görev raporu"><h2>Görev raporu</h2>${G.report.map(l=>`<p>${l}</p>`).join('')}<button onclick="closeReport()">Kapat</button></div></div>`)};
+draw();
+</script>
+</body>
+</html>
